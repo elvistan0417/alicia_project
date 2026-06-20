@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>This or That — Money Choices Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   THIS OR THAT — financial literacy game (needs vs wants)
+   Single-file app. Open in Safari/Chrome on an iPad.
+   To customise: edit the CHARACTERS and SCENARIOS blocks
+   in the <script> further down. No coding needed beyond
+   changing names, numbers and text.
+   ============================================================ */
+
+:root{
+  --bg:#e9f0f6;
+  --card:#ffffff;
+  --ink:#15233b;
+  --ink-soft:#5b6b85;
+  --violet:#5b4bdd;
+  --violet-deep:#3d2fb0;
+  --mint:#15b890;
+  --mint-deep:#0d8e6e;
+  --coral:#ff5d6c;
+  --coral-deep:#e23a4c;
+  --gold:#ffc23c;
+  --line:#e2e9f1;
+  --shadow:0 14px 34px -16px rgba(21,35,59,.34);
+  --shadow-lg:0 26px 60px -22px rgba(21,35,59,.45);
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:'Nunito',system-ui,sans-serif;
+  color:var(--ink);
+  background:
+    radial-gradient(1200px 600px at 12% -10%, #f4e8ff 0%, transparent 55%),
+    radial-gradient(1000px 700px at 110% 0%, #e0fff4 0%, transparent 50%),
+    var(--bg);
+  min-height:100%;
+  display:flex;justify-content:center;
+  padding:18px;
+  -webkit-text-size-adjust:100%;
+}
+.app{width:100%;max-width:760px;display:flex;flex-direction:column}
+
+/* ---------- shared bits ---------- */
+.screen{display:none;animation:rise .42s cubic-bezier(.2,.8,.25,1)}
+.screen.active{display:block}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+h1,h2,h3,.money,.btn,.eyebrow,.opt-title,.char-name{font-family:'Fredoka',sans-serif}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--violet)}
+
+.btn{
+  font-size:20px;font-weight:600;color:#fff;border:none;cursor:pointer;
+  background:var(--violet);padding:16px 30px;border-radius:18px;
+  box-shadow:0 10px 0 -2px var(--violet-deep);transition:transform .08s, box-shadow .08s;
+  display:inline-flex;align-items:center;gap:10px;
+}
+.btn:active{transform:translateY(4px);box-shadow:0 6px 0 -2px var(--violet-deep)}
+.btn.ghost{background:#fff;color:var(--violet);box-shadow:0 10px 0 -2px var(--line)}
+.btn.ghost:active{box-shadow:0 6px 0 -2px var(--line)}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+
+/* ---------- start screen ---------- */
+.hero{text-align:center;padding:46px 22px 30px;background:var(--card);border-radius:30px;box-shadow:var(--shadow-lg);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(420px 180px at 50% -40px,#fff3d3,transparent 70%);pointer-events:none}
+.coinrow{font-size:34px;letter-spacing:6px;margin-bottom:8px}
+.hero h1{font-size:clamp(40px,9vw,66px);line-height:.98;font-weight:700;letter-spacing:-.02em}
+.hero h1 .or{color:var(--coral);display:inline-block;transform:rotate(-4deg)}
+.hero h1 .this{color:var(--violet)}
+.hero h1 .that{color:var(--mint)}
+.hero p.lede{font-size:18px;color:var(--ink-soft);max-width:440px;margin:14px auto 26px;line-height:1.5;font-weight:600}
+.howto{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:540px;margin:0 auto 30px}
+.howto div{background:#f6f8fc;border-radius:16px;padding:14px 10px;font-size:13px;font-weight:700;color:var(--ink-soft)}
+.howto div b{display:block;font-family:'Fredoka';font-size:24px;color:var(--ink);margin-bottom:2px}
+
+/* ---------- character select ---------- */
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:6px 4px 18px}
+.head h2{font-size:clamp(26px,6vw,38px);font-weight:700;line-height:1}
+.head .sub{color:var(--ink-soft);font-weight:700;font-size:15px;margin-top:6px}
+.char-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.char{
+  background:var(--card);border:3px solid transparent;border-radius:22px;padding:18px 14px;
+  text-align:center;cursor:pointer;box-shadow:var(--shadow);transition:transform .12s,border-color .12s;
+  position:relative;
+}
+.char:active{transform:scale(.97)}
+.char:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.char .face{font-size:46px;line-height:1;filter:drop-shadow(0 6px 8px rgba(0,0,0,.12))}
+.char-name{font-size:19px;font-weight:600;margin:10px 0 2px}
+.char .job{font-size:12.5px;color:var(--ink-soft);font-weight:700;min-height:30px}
+.char .stats{margin-top:10px;border-top:2px dashed var(--line);padding-top:10px;font-size:12.5px;font-weight:700;color:var(--ink-soft);display:grid;gap:3px}
+.char .stats b{color:var(--ink)}
+.char .net{color:var(--mint-deep)}
+
+/* ---------- character reveal (random mode) ---------- */
+.reveal-card{background:var(--card);border-radius:30px;box-shadow:var(--shadow-lg);padding:40px 26px 34px;text-align:center;max-width:460px;margin:5vh auto 0}
+.spinner{font-size:80px;line-height:1;margin:16px 0 10px;display:inline-block}
+.rv-search{position:relative;width:92px;height:92px;margin:20px auto 12px}
+.rv-ring{position:absolute;inset:0;border-radius:50%;border:6px solid var(--line);border-top-color:var(--violet);animation:spinring .9s linear infinite}
+@keyframes spinring{to{transform:rotate(360deg)}}
+.rv-glyph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:38px;animation:glowpulse 1.2s ease-in-out infinite}
+@keyframes glowpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.btn:disabled{background:#c3ccdb;box-shadow:0 10px 0 -2px #aab4c6;cursor:default}
+.btn:disabled:active{transform:none;box-shadow:0 10px 0 -2px #aab4c6}
+.btn.ready{animation:readypulse 1.1s ease-in-out 2}
+@keyframes readypulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+.rv-shuf{font-weight:800;color:var(--ink-soft);font-size:15px}
+.rv-body{animation:pop .45s cubic-bezier(.2,1.3,.4,1)}
+.rv-face{font-size:76px;line-height:1;filter:drop-shadow(0 8px 10px rgba(0,0,0,.14))}
+.rv-name{font-family:'Fredoka';font-weight:700;font-size:31px;margin-top:6px}
+.rv-job{font-size:14px;font-weight:800;color:var(--violet);text-transform:uppercase;letter-spacing:.1em;margin-top:2px}
+.rv-stats{display:grid;gap:7px;max-width:300px;margin:18px auto 6px;font-weight:800;font-size:14.5px;color:var(--ink-soft)}
+.rv-stats .row{display:flex;justify-content:space-between;gap:10px;background:#f6f8fc;border-radius:13px;padding:10px 15px;text-align:left}
+.rv-stats .row b{color:var(--ink);font-family:'Fredoka';font-weight:600}
+.rv-stats .row.net b{color:var(--mint-deep)}
+#rv-start{margin-top:20px}
+
+/* ---------- round screen ---------- */
+.topbar{background:var(--card);border-radius:22px;padding:14px 18px;box-shadow:var(--shadow);margin-bottom:14px;display:flex;align-items:center;gap:14px}
+.topbar .who{font-size:34px;line-height:1}
+.topbar .meta{flex:1;min-width:0}
+.topbar .meta .nm{font-family:'Fredoka';font-weight:600;font-size:17px}
+.topbar .meta .jb{font-size:12px;color:var(--ink-soft);font-weight:700}
+.balance-pill{text-align:right}
+.balance-pill .lbl{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft)}
+.balance-pill .money{font-size:26px;font-weight:700;line-height:1}
+.money.pos{color:var(--mint-deep)}
+.money.neg{color:var(--coral-deep)}
+
+.progress{display:flex;gap:5px;margin:0 4px 16px}
+.progress span{flex:1;height:8px;border-radius:6px;background:#d4ddea}
+.progress span.done{background:var(--mint)}
+.progress span.now{background:var(--violet)}
+
+/* ---------- countdown timer (game-master pacing) ---------- */
+.timerbar{position:relative;height:34px;border-radius:12px;background:#dde6f1;overflow:hidden;margin:0 4px 16px;box-shadow:inset 0 1px 3px rgba(0,0,0,.08)}
+.timerfill{position:absolute;inset:0 auto 0 0;width:100%;background:linear-gradient(90deg,var(--mint),#7bd3bd);transition:width 1s linear}
+.timerbar.low .timerfill{background:linear-gradient(90deg,var(--coral),#ff9a86)}
+.timertext{position:relative;z-index:2;font-family:'Fredoka';font-weight:600;font-size:15px;color:#0c3b30;line-height:34px;text-align:center;letter-spacing:.04em}
+.timerbar.low .timertext{color:#7a1722}
+.timerbar.off{display:none}
+.btn.waiting{background:#c3ccdb;box-shadow:0 10px 0 -2px #aab4c6;cursor:default;font-size:18px}
+.btn.waiting:active{transform:none;box-shadow:0 10px 0 -2px #aab4c6}
+.gmskip{display:block;margin:14px auto 0;background:none;border:none;color:var(--ink-soft);font-family:'Nunito',sans-serif;font-weight:800;font-size:12.5px;cursor:pointer;opacity:.7;padding:9px 14px;border-radius:10px;transition:background .2s,opacity .2s;-webkit-user-select:none;user-select:none;touch-action:none}
+.gmskip:hover{opacity:1}
+.gmskip.holding{background:#fff0e9;color:var(--coral-deep);opacity:1}
+
+/* ---------- role entry ---------- */
+.role-card{padding:42px 24px 30px}
+.role-title{font-family:'Fredoka',sans-serif;font-size:clamp(34px,8vw,54px);font-weight:700;line-height:1;letter-spacing:-.02em;margin-bottom:4px}
+.role-title .this{color:var(--violet)}
+.role-title .or{color:var(--coral);display:inline-block;transform:rotate(-4deg)}
+.role-title .that{color:var(--mint)}
+.role-q{font-size:19px;font-weight:800;color:var(--ink-soft);margin:14px 0 22px}
+.role-btns{display:grid;gap:14px;max-width:380px;margin:0 auto}
+.rolebtn{display:flex;align-items:center;gap:14px;justify-content:flex-start;background:#f6f8fc;border:3px solid var(--line);border-radius:20px;padding:18px 22px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px;color:var(--ink);cursor:pointer;transition:transform .1s,border-color .12s,background .12s}
+.rolebtn:hover{border-color:var(--violet)}
+.rolebtn:active{transform:scale(.98)}
+.rolebtn .ri{font-size:32px;line-height:1}
+.rolebtn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.code-wrap{max-width:380px;margin:20px auto 0;display:flex;flex-direction:column;gap:10px;animation:rise .3s}
+.code-label{font-weight:800;font-size:14px;color:var(--ink-soft)}
+.code-input{font-family:'Fredoka',sans-serif;font-size:26px;font-weight:600;text-align:center;letter-spacing:.04em;padding:14px;border:3px solid var(--line);border-radius:16px;color:var(--ink);background:#fff}
+.code-input:focus{outline:none;border-color:var(--violet)}
+.code-err{color:var(--coral-deep);font-weight:800;font-size:13.5px}
+.role-hint{margin-top:18px;font-weight:800;font-size:14px;color:var(--ink-soft)}
+.role-hint b{color:var(--violet)}
+
+/* ---------- review (read-only history) ---------- */
+.reviewbtn{display:block;width:100%;margin:0 0 14px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:11px 16px;font-family:'Nunito',sans-serif;font-weight:800;font-size:14px;color:var(--violet);cursor:pointer;box-shadow:var(--shadow);transition:transform .08s,border-color .12s}
+.reviewbtn:hover{border-color:var(--violet)}
+.reviewbtn:active{transform:scale(.99)}
+.rev-card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:16px 18px;margin-bottom:12px}
+.rev-rno{font-family:'Fredoka',sans-serif;font-weight:600;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--violet)}
+.rev-q{font-weight:800;font-size:15.5px;margin:4px 0 12px;line-height:1.3}
+.rev-choice{display:flex;align-items:flex-start;gap:12px}
+.rev-ico{font-size:30px;line-height:1;flex-shrink:0}
+.rev-ct{font-family:'Fredoka',sans-serif;font-weight:600;font-size:16px}
+.rev-note{font-size:13px;font-weight:700;color:var(--ink-soft);line-height:1.4;margin-top:2px}
+.rev-d{margin-left:auto;font-family:'Fredoka',sans-serif;font-weight:700;font-size:16px;flex-shrink:0;white-space:nowrap}
+.rev-d.up{color:var(--mint-deep)}
+.rev-d.down{color:var(--coral-deep)}
+.rev-twist{margin-top:12px;padding-top:12px;border-top:2px dashed var(--line);font-size:13.5px;font-weight:700;color:var(--ink-soft);line-height:1.4;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.rev-twist b{color:var(--ink);font-family:'Fredoka',sans-serif;font-weight:600}
+.rev-empty{text-align:center;color:var(--ink-soft);font-weight:700;padding:30px}
+
+.round-card{background:var(--card);border-radius:26px;box-shadow:var(--shadow-lg);overflow:hidden}
+.income{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:16px 18px;background:linear-gradient(#fbfcfe,#f3f6fb);border-bottom:2px solid var(--line);font-weight:800;font-size:14px}
+.income .chip{background:#fff;border-radius:999px;padding:7px 14px;display:inline-flex;gap:6px;align-items:center;box-shadow:0 4px 10px -6px rgba(0,0,0,.2)}
+.income .up{color:var(--mint-deep)}
+.income .down{color:var(--coral-deep)}
+.scn{padding:24px 22px 8px;text-align:center}
+.scn .rno{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--violet)}
+.scn h2{font-size:clamp(22px,5.2vw,30px);font-weight:600;line-height:1.12;margin-top:8px}
+
+.options{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:18px 22px 26px;position:relative}
+.vs{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:3;
+  width:48px;height:48px;border-radius:50%;background:var(--gold);color:#7a4f00;
+  font-family:'Fredoka';font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 8px 18px -6px rgba(0,0,0,.35),0 0 0 5px #fff}
+.opt{
+  border:3px solid var(--line);background:#fbfcfe;border-radius:20px;padding:18px 16px 16px;
+  text-align:center;cursor:pointer;transition:transform .1s,border-color .12s,background .12s;
+  display:flex;flex-direction:column;align-items:center;gap:6px;min-height:170px;
+}
+.opt:hover{border-color:var(--violet)}
+.opt:active{transform:scale(.97)}
+.opt:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.opt .oico{font-size:44px;line-height:1}
+.opt-title{font-size:19px;font-weight:600}
+.opt .odesc{font-size:13.5px;color:var(--ink-soft);font-weight:700;line-height:1.35}
+.opt.left{border-color:#d9d3ff}
+.opt.right{border-color:#cdeee2}
+
+/* ---------- result overlay ---------- */
+.overlay{position:fixed;inset:0;background:rgba(21,35,59,.5);backdrop-filter:blur(4px);
+  display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+.overlay.show{display:flex;animation:fade .25s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.result{background:var(--card);border-radius:28px;max-width:430px;width:100%;padding:30px 26px;text-align:center;box-shadow:var(--shadow-lg);animation:pop .4s cubic-bezier(.2,1.3,.4,1)}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.result .tag{display:inline-block;font-family:'Fredoka';font-weight:600;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:6px 14px;border-radius:999px;margin-bottom:14px}
+.tag.need{background:#e7f9f2;color:var(--mint-deep)}
+.tag.want{background:#fff0e9;color:#d2691e}
+.tag.risk{background:#ffe9ec;color:var(--coral-deep)}
+.tag.smart{background:#eee9ff;color:var(--violet-deep)}
+.result .delta{font-family:'Fredoka';font-weight:700;font-size:48px;line-height:1;margin:4px 0 10px}
+.result .note{font-size:16px;font-weight:700;color:var(--ink-soft);line-height:1.5;margin-bottom:8px}
+.result .newbal{font-size:15px;font-weight:800;color:var(--ink);margin:14px 0 22px}
+.result .newbal .money{font-size:22px}
+
+/* ---------- summary ---------- */
+.summary{background:var(--card);border-radius:30px;box-shadow:var(--shadow-lg);padding:32px 26px;text-align:center}
+.summary .face{font-size:60px}
+.summary h2{font-size:clamp(28px,6vw,40px);font-weight:700;margin-top:6px}
+.summary .final{font-family:'Fredoka';font-weight:700;font-size:54px;line-height:1;margin:8px 0 4px}
+.summary .style{display:inline-block;font-family:'Fredoka';font-weight:600;font-size:15px;padding:8px 18px;border-radius:999px;background:#eee9ff;color:var(--violet-deep);margin:10px 0}
+.tallies{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}
+.tallies div{background:#f6f8fc;border-radius:18px;padding:16px 10px}
+.tallies .big{font-family:'Fredoka';font-weight:700;font-size:30px;line-height:1}
+.tallies .cap{font-size:12px;font-weight:800;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
+.reflect{background:#fffaf0;border:2px dashed var(--gold);border-radius:18px;padding:16px 18px;font-size:15.5px;font-weight:700;color:#7a5b13;line-height:1.5;margin-bottom:24px}
+.again{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+/* ---------- curveball / sudden event ---------- */
+.event{background:var(--card);border-radius:28px;max-width:440px;width:100%;padding:28px 26px;text-align:center;
+  box-shadow:var(--shadow-lg);border-top:11px solid var(--coral);animation:shake .5s cubic-bezier(.36,.07,.19,.97)}
+.overlay.good .event{border-top-color:var(--mint);animation:pop .4s cubic-bezier(.2,1.3,.4,1)}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
+  30%,50%,70%{transform:translateX(-9px)}40%,60%{transform:translateX(9px)}}
+.cb-banner{font-family:'Fredoka';font-weight:700;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--coral-deep)}
+.overlay.good .cb-banner{color:var(--mint-deep)}
+.cb-ico{font-size:58px;line-height:1;margin:10px 0 2px}
+.cb-title{font-family:'Fredoka';font-weight:700;font-size:26px;line-height:1.05}
+.cb-text{font-size:16px;font-weight:700;color:var(--ink);line-height:1.45;margin:10px 0 4px}
+.cb-delta{font-family:'Fredoka';font-weight:700;font-size:46px;line-height:1;margin:8px 0 2px}
+.cb-note{font-size:14.5px;font-weight:700;color:var(--ink-soft);line-height:1.45}
+.surprises{font-weight:800;color:var(--ink-soft);font-size:14px;margin:-4px 0 18px}
+.surprises b{color:var(--violet-deep);font-family:'Fredoka';font-size:17px}
+
+.footer-note{text-align:center;font-size:12px;color:var(--ink-soft);font-weight:700;margin-top:18px;opacity:.7}
+
+@media (max-width:430px){
+  .options{gap:10px;padding:16px 14px 22px}
+  .opt{padding:14px 8px;min-height:160px}
+  .howto{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ GAME CODE (first screen) ============ -->
+  <section class="screen active" id="screen-role">
+    <div class="hero role-card">
+      <div class="coinrow">🪙 💰 🪙</div>
+      <h1 class="role-title"><span class="this">This</span> <span class="or">or</span> <span class="that">That</span></h1>
+      <p class="role-q">Enter the game code</p>
+      <div class="code-wrap">
+        <input class="code-input" id="gm-code" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="type here…">
+        <div class="code-err" id="code-err" hidden>That code isn't right — try again.</div>
+        <button class="btn" id="code-go">Enter →</button>
+      </div>
+      <p class="role-hint">Players, type <b>Ready</b> to begin.</p>
+    </div>
+    <p class="footer-note">Everyone types the code to join. The game master uses their own word to unlock pacing controls.</p>
+  </section>
+
+  <!-- ============ START ============ -->
+  <section class="screen" id="screen-start">
+    <div class="hero">
+      <div class="coinrow">🪙 💰 🪙</div>
+      <h1><span class="this">This</span> <span class="or">or</span> <span class="that">That</span></h1>
+      <p class="lede" id="intro-lede">Every choice costs something. Live through 10 months of money decisions and watch them add up. There are no wrong answers — only consequences!</p>
+      <div class="howto">
+        <div id="intro-1"><b>1</b>Get a surprise character &amp; salary</div>
+        <div><b>2</b>Choose This or That each round</div>
+        <div><b>3</b>Watch your balance grow or shrink</div>
+      </div>
+      <button class="btn" id="go-start">Let's play →</button>
+    </div>
+    <p class="footer-note">A needs-vs-wants game for ages 7–16 · amounts in Ringgit (RM)</p>
+  </section>
+
+  <!-- ============ CHARACTER SELECT ============ -->
+  <section class="screen" id="screen-pick">
+    <div class="head">
+      <div>
+        <div class="eyebrow">Step 1</div>
+        <h2>Choose your character</h2>
+        <div class="sub">Each job earns a different salary and pays different monthly bills.</div>
+      </div>
+    </div>
+    <div class="char-grid" id="char-grid"></div>
+  </section>
+
+  <!-- ============ CHARACTER REVEAL (random mode) ============ -->
+  <section class="screen" id="screen-reveal">
+    <div class="reveal-card">
+      <div class="eyebrow">Your character is…</div>
+      <div class="rv-search" id="rv-search">
+        <div class="rv-ring"></div>
+        <div class="rv-glyph">🔎</div>
+      </div>
+      <div class="rv-shuf" id="rv-shuf">Matching you with a character…</div>
+      <div class="rv-body" id="rv-body" hidden>
+        <div class="rv-face" id="rv-face">🙂</div>
+        <div class="rv-name" id="rv-name">—</div>
+        <div class="rv-job" id="rv-job">—</div>
+        <div class="rv-stats" id="rv-stats"></div>
+      </div>
+      <button class="btn" id="rv-start" disabled>Start your journey →</button>
+    </div>
+  </section>
+
+  <!-- ============ ROUND ============ -->
+  <section class="screen" id="screen-round">
+    <div class="topbar">
+      <div class="who" id="t-face">🙂</div>
+      <div class="meta">
+        <div class="nm" id="t-name">—</div>
+        <div class="jb" id="t-job">—</div>
+      </div>
+      <div class="balance-pill">
+        <div class="lbl">Balance</div>
+        <div class="money" id="t-balance">RM0</div>
+      </div>
+    </div>
+    <div class="progress" id="progress"></div>
+    <div class="timerbar" id="timerbar">
+      <div class="timerfill" id="timerfill"></div>
+      <div class="timertext" id="timertext">⏳ 3:00</div>
+    </div>
+    <button class="reviewbtn" id="back-btn" hidden>← Review my earlier choices</button>
+
+    <div class="round-card">
+      <div class="income">
+        <span class="chip up" id="inc-salary">💰 Salary +RM0</span>
+        <span class="chip down" id="inc-bills">🧾 Fixed bills −RM0</span>
+      </div>
+      <div class="scn">
+        <div class="rno" id="r-no">Round 1 of 10</div>
+        <h2 id="r-question">—</h2>
+      </div>
+      <div class="options">
+        <div class="vs">VS</div>
+        <button class="opt left" id="opt-a">
+          <div class="oico" id="a-ico">🅰️</div>
+          <div class="opt-title" id="a-title">This</div>
+          <div class="odesc" id="a-desc"></div>
+        </button>
+        <button class="opt right" id="opt-b">
+          <div class="oico" id="b-ico">🅱️</div>
+          <div class="opt-title" id="b-title">That</div>
+          <div class="odesc" id="b-desc"></div>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ REVIEW (read-only history) ============ -->
+  <section class="screen" id="screen-review">
+    <div class="head">
+      <div>
+        <div class="eyebrow">Looking back</div>
+        <h2>Your earlier choices</h2>
+        <div class="sub">A reminder of what you picked — your decisions stand.</div>
+      </div>
+      <button class="btn" id="review-resume">Resume →</button>
+    </div>
+    <div id="review-list"></div>
+  </section>
+
+  <!-- ============ SUMMARY ============ -->
+  <section class="screen" id="screen-summary">
+    <div class="summary">
+      <div class="face" id="s-face">🎉</div>
+      <div class="eyebrow" id="s-eyebrow">10 months later…</div>
+      <h2 id="s-name">Your money journey</h2>
+      <div class="final money" id="s-final">RM0</div>
+      <div class="style" id="s-style">Balanced spender</div>
+      <div class="tallies">
+        <div><div class="big" id="s-needs">0</div><div class="cap">Smart / needs picks</div></div>
+        <div><div class="big" id="s-wants">0</div><div class="cap">Treat / wants picks</div></div>
+      </div>
+      <div class="surprises">⚡ Surprise events weathered: <b id="s-curve">0</b></div>
+      <div class="reflect" id="s-reflect"></div>
+      <div class="again">
+        <button class="btn ghost" id="s-replay">↻ Same character</button>
+        <button class="btn" id="s-switch">Switch character</button>
+      </div>
+    </div>
+    <p class="footer-note">No winners, no losers — just the cost of every choice.</p>
+  </section>
+</div>
+
+<!-- ============ RESULT OVERLAY ============ -->
+<div class="overlay" id="overlay">
+  <div class="result">
+    <div class="tag" id="res-tag">Want</div>
+    <div class="delta" id="res-delta">−RM0</div>
+    <div class="note" id="res-note"></div>
+    <div class="newbal">New balance: <span class="money" id="res-bal">RM0</span></div>
+    <button class="btn" id="res-next">Next →</button>
+    <button class="gmskip" id="res-gm" hidden>⏱ Game master — hold to skip the wait</button>
+  </div>
+</div>
+
+<!-- ============ CURVEBALL OVERLAY ============ -->
+<div class="overlay" id="curveball">
+  <div class="event">
+    <div class="cb-banner" id="cb-banner">Sudden event!</div>
+    <div class="cb-ico" id="cb-ico">⚡</div>
+    <h3 class="cb-title" id="cb-title">—</h3>
+    <p class="cb-text" id="cb-text"></p>
+    <div class="cb-delta" id="cb-delta">−RM0</div>
+    <p class="cb-note" id="cb-note"></p>
+    <div class="newbal">New balance: <span class="money" id="cb-bal">RM0</span></div>
+    <button class="btn" id="cb-next">Continue →</button>
+  </div>
+</div>
+
+<script>
+/* ================================================================
+   EDIT ZONE 0 — SETTINGS
+     PICK_MODE     "random" -> player handed a surprise character
+                   "choose" -> player picks from the line-up
+     DECISION_SECONDS  countdown while players read & choose (0 = off).
+     DEBRIEF_SECONDS   debrief countdown after a choice; Next stays locked
+                       until it hits 0, so no one races to the next round.
+     ALLOW_GM_SKIP     game master can hold a button to end a debrief early.
+     PLAYER_CODE / MASTER_CODE
+                    typed on the first screen to set the role. Players
+                    type the player word; the designated game master
+                    types the master word to unlock the pacing controls.
+                    (Matching ignores capital letters.)
+     TWIST_CHANCE   default odds a scenario's curveball strikes
+                    (each curveball can set its own "chance" too).
+     ROUNDS_PER_GAME  how many scenarios to play each game. They are
+                      drawn at random from the full pool below, so no
+                      two games are quite the same. Set equal to the
+                      pool size to always play them all.
+   You can add as many characters and scenarios as you like below —
+   the round count, progress bar, timer and scoring all adapt.
+   ================================================================ */
+const PICK_MODE       = "random";
+const DECISION_SECONDS = 60;     // 60  = 1 minute to read & choose
+const DEBRIEF_SECONDS  = 180;    // 180 = 3 minutes to debrief before next round
+const ALLOW_GM_SKIP    = true;
+const PLAYER_CODE     = "Ready";   // players type this word to start
+const MASTER_CODE     = "master";  // the game master types this word
+const TWIST_CHANCE    = 0.65;
+const ROUNDS_PER_GAME = 10;      // play 10 random scenarios out of the pool
+
+/* ================================================================
+   EDIT ZONE 1 — THE CHARACTERS
+     wage  = monthly salary
+     fixed = basic monthly living costs not covered by scenarios
+             (food, phone, utilities). It's a balancing number —
+             raise it to make a character's money tighter.
+     start = money in the wallet at the very beginning
+   ================================================================ */
+const CHARACTERS = [
+  { face:"🧹",    name:"Kak Minah",   job:"Cleaner",            wage:1700,  fixed:1400, start:2000 },
+  { face:"💂",    name:"Pak Samad",   job:"Security Guard",     wage:1900,  fixed:1550, start:2000 },
+  { face:"👩‍🏭", name:"Lim",         job:"Factory Operator",   wage:2000,  fixed:1600, start:2000 },
+  { face:"🍽️",   name:"Raju",        job:"Waiter",             wage:2000,  fixed:1620, start:2000 },
+  { face:"👩‍🌾", name:"Pak Ali",     job:"Farmer",             wage:1900,  fixed:1550, start:2000 },
+  { face:"🛍️",   name:"Mei Ling",    job:"Retail Assistant",   wage:2200,  fixed:1750, start:2000 },
+  { face:"🧱",    name:"Suresh",      job:"Construction Worker",wage:2400,  fixed:1850, start:2000 },
+  { face:"🛵",    name:"Faiz",        job:"Delivery Rider",     wage:2500,  fixed:1900, start:2000 },
+  { face:"🚖",    name:"Uncle Tan",   job:"e-hailing Driver",   wage:2800,  fixed:2100, start:2000 },
+  { face:"💈",    name:"Jessie",      job:"Hairdresser",        wage:2600,  fixed:1950, start:2000 },
+  { face:"🔧",    name:"Bala",        job:"Mechanic",           wage:2900,  fixed:2150, start:2000 },
+  { face:"🚚",    name:"Pak Roslan",  job:"Lorry Driver",       wage:3000,  fixed:2200, start:2000 },
+  { face:"🗂️",   name:"Siti",        job:"Admin Clerk",        wage:2600,  fixed:1950, start:2000 },
+  { face:"👮",    name:"Sarjan Hadi", job:"Police Officer",     wage:3200,  fixed:2300, start:2000 },
+  { face:"🍜",    name:"Ah Hock",     job:"Hawker",             wage:3500,  fixed:2400, start:2000 },
+  { face:"🚑",    name:"Nurul",       job:"Nurse",              wage:3300,  fixed:2350, start:2000 },
+  { face:"👩‍🏫", name:"Cikgu Mei",   job:"Teacher",            wage:3900,  fixed:2600, start:2000 },
+  { face:"🏦",    name:"Aina",        job:"Bank Officer",       wage:4200,  fixed:2700, start:2000 },
+  { face:"💻",    name:"Hafiz",       job:"Software Engineer",  wage:6500,  fixed:4300, start:2000 },
+  { face:"👩‍⚕️", name:"Dr. Wong",    job:"Doctor",             wage:10000, fixed:7500, start:2000 },
+];
+
+/* ================================================================
+   EDIT ZONE 2 — THE SCENARIOS  (20 rounds)
+   Each scenario has two options (a / b). An option can carry:
+     once          -> one-off RM change to the wallet (- spend, + gain)
+     incomeMonthly -> permanent change to monthly salary (- or +)
+     incomeMult    -> multiply salary (0.8 = a 20% pay cut)
+     tag           -> "need" / "smart" (sensible)  |  "want" / "risk" (treat)
+     note          -> the lesson shown after choosing
+   Each scenario can also have a CURVEBALL ("twist") that may strike
+   after the choice, depending on which option was picked:
+     twist:{ chance, ifA:{...}, ifB:{...} }
+   ifA fires only if option a was chosen, ifB only if option b.
+   A twist outcome uses ico/title/text/note + once/incomeMonthly.
+   ================================================================ */
+const SCENARIOS = [
+  /* 1 */
+  { q:"Would you prefer to…",
+    a:{ico:"🏠", title:"Buy a house", desc:"Loan −RM2,000/mo", once:-2000, tag:"want",
+        note:"Owning a home is a dream, but a big loan ties up RM2,000 every month. A huge commitment."},
+    b:{ico:"🔑", title:"Rent a house", desc:"Rent −RM1,000/mo", once:-1000, tag:"smart",
+        note:"Cheaper and more flexible for now. Renting keeps your monthly costs lower."},
+    twist:{ chance:0.7,
+      ifA:{ico:"🏦", title:"Interest rate rises!", once:-200, tag:"risk",
+        text:"Bank Negara raises the Overnight Policy Rate, so your home loan costs more — pay an extra RM200.",
+        note:"Loans aren't fixed. When interest rates rise, your repayments climb with them."},
+      ifB:{ico:"📈", title:"Rent is going up!", once:-100, tag:"risk",
+        text:"Your landlord raises the rent to RM1,100 — RM100 more than before.",
+        note:"Renting has its own surprise: a landlord can raise the rent on you."} } },
+
+  /* 2 */
+  { q:"There's a chance to upskill yourself. Would you take it?",
+    a:{ico:"📚", title:"Yes, upskill!", desc:"−RM100", once:-100, tag:"smart",
+        note:"Spending a little to learn more is an investment in your future self."},
+    b:{ico:"🙅", title:"No thanks", desc:"Save the RM100", once:0, tag:"want",
+        note:"You keep RM100 today, but pass up a chance to grow."},
+    twist:{ chance:0.7,
+      ifA:{ico:"🎉", title:"You're promoted!", incomeMonthly:+200, tag:"smart",
+        text:"Your new skills pay off — you earn an extra RM200 in salary every month from now on.",
+        note:"Learning often pays you back many times over the cost."} } },
+
+  /* 3 */
+  { q:"Buy a second-hand car or a new car?",
+    a:{ico:"🚙", title:"Second-hand", desc:"−RM200/mo", once:-200, tag:"smart",
+        note:"A used car does the same job for a fraction of the price."},
+    b:{ico:"🚗", title:"Brand-new car", desc:"−RM1,000/mo", once:-1000, tag:"want",
+        note:"A new car is exciting, but costs five times more."},
+    twist:{ chance:0.6,
+      ifA:{ico:"🔧", title:"Breakdown!", once:-1000, tag:"risk",
+        text:"Your second-hand car needs a major repair — RM1,000.",
+        note:"Cheaper cars can mean surprise repairs. Still often worth it overall."} } },
+
+  /* 4 */
+  { q:"A new scheme offers 20% return in just 1 month. Join it?",
+    a:{ico:"💸", title:"Deposit RM2,000", desc:"Big returns?!", once:0, tag:"risk",
+        note:"20% a month sounds amazing… which is exactly the warning sign of a scam."},
+    b:{ico:"🛑", title:"No way", desc:"Keep your money", once:0, tag:"smart",
+        note:"You keep your RM2,000 safe. A promise that good is almost never real."},
+    twist:{ chance:0.95,
+      ifA:{ico:"📉", title:"Scam alert!", once:-2000, tag:"risk",
+        text:"The scheme vanishes overnight. Your RM2,000 is gone for good.",
+        note:"If a return sounds too good to be true, it is. That was a scam."} } },
+
+  /* 5 */
+  { q:"You're offered a credit card with a RM5,000 limit. Take it?",
+    a:{ico:"💳", title:"Yes please", desc:"Spending power", once:0, tag:"want",
+        note:"A credit card is handy — but it's easy to overspend money that isn't really yours."},
+    b:{ico:"🙅", title:"No card", desc:"Cash only", once:0, tag:"smart",
+        note:"No card, no temptation. You spend only what you actually have."},
+    twist:{ chance:0.5,
+      ifA:{ico:"🧾", title:"Instalments unlocked", once:0, tag:"want",
+        text:"Your card now lets you split big buys into instalments — useful, but the interest adds up if you're not careful.",
+        note:"Credit is a tool: great for emergencies, risky for wants."} } },
+
+  /* 6 */
+  { q:"You can invest in PB1 shares for RM500. Would you invest?",
+    a:{ico:"📊", title:"Invest RM500", desc:"−RM500", once:-500, tag:"smart",
+        note:"Buying shares puts your money to work — with some risk."},
+    b:{ico:"🙅", title:"Not now", desc:"Keep the cash", once:0, tag:"want",
+        note:"You keep your RM500 in hand instead of investing it."},
+    twist:{ chance:0.6,
+      ifA:{ico:"💹", title:"Dividend paid!", once:+200, tag:"smart",
+        text:"Your PB1 shares pay you a RM200 dividend.",
+        note:"Good investments can pay you back while you simply hold them."} } },
+
+  /* 7 */
+  { q:"You can buy an insurance policy at RM500 a month. Would you?",
+    a:{ico:"🛡️", title:"Yes, insure", desc:"−RM500/mo", once:-500, tag:"need",
+        note:"Insurance feels like money for nothing… until the day you really need it."},
+    b:{ico:"🙅", title:"Skip it", desc:"Save RM500", once:0, tag:"risk",
+        note:"You save RM500 — but you're left unprotected if something goes wrong."},
+    twist:{ chance:0.85,
+      ifA:{ico:"🩹", title:"You fall down the stairs!", once:-300, tag:"smart",
+        text:"A RM10,000 hospital bill — but your insurance covers it. You pay just RM300.",
+        note:"That premium just saved you RM9,700. This is exactly what insurance is for."},
+      ifB:{ico:"🩹", title:"You fall down the stairs!", once:-10000, tag:"risk",
+        text:"A RM10,000 hospital bill lands on you, with no insurance to help.",
+        note:"Ouch. This is the kind of shock insurance is built to absorb."} } },
+
+  /* 8 */
+  { q:"Move out on your own, or keep living with your parents?",
+    a:{ico:"🧳", title:"Move out", desc:"−RM2,000/mo", once:-2000, tag:"want",
+        note:"Independence is wonderful, but living alone is expensive."},
+    b:{ico:"👨‍👩‍👧", title:"Stay with parents", desc:"−RM800/mo", once:-800, tag:"smart",
+        note:"Less freedom, far cheaper. Family support saves you a lot."},
+    twist:{ chance:0.6,
+      ifA:{ico:"🚿", title:"Burst pipe!", once:-2000, tag:"risk",
+        text:"A water pipe bursts in your place — RM2,000 to fix, all on you.",
+        note:"Your own place means every repair lands on your bill."} } },
+
+  /* 9 */
+  { q:"Public transport, or get your own car?",
+    a:{ico:"🚆", title:"Public transport", desc:"−RM100/mo", once:-100, tag:"smart",
+        note:"Cheap and green — public transport keeps your costs tiny."},
+    b:{ico:"🚘", title:"Own car", desc:"−RM500/mo", once:-500, tag:"want",
+        note:"Convenient, but petrol, parking and upkeep all add up."},
+    twist:{ chance:0.5,
+      ifA:{ico:"⏰", title:"LRT breaks down!", once:-200, tag:"risk",
+        text:"Late for work again — RM200 is docked from your pay.",
+        note:"Public transport saves money, but you depend on it running on time."} } },
+
+  /* 10 */
+  { q:"You have 3 free hours after work each day. Would you…",
+    a:{ico:"🎮", title:"Hang out with friends", desc:"Free fun", once:0, tag:"want",
+        note:"Time with friends is precious — and it's free!"},
+    b:{ico:"💼", title:"Take a part-time job", desc:"+RM200/mo", incomeMonthly:+200, tag:"smart",
+        note:"Trading some free time for an extra RM200 a month really adds up."},
+    twist:{ chance:0.5,
+      ifB:{ico:"😮‍💨", title:"Burnout!", once:-200, tag:"risk",
+        text:"All work and no rest — you spend RM200 on a wellbeing treatment.",
+        note:"Earning more is good, but rest matters too. Balance is the key."} } },
+
+  /* 11 */
+  { q:"Your ideal workout is…",
+    a:{ico:"🏃", title:"Jog the neighbourhood", desc:"Free", once:0, tag:"smart",
+        note:"Free, healthy and outdoors. Hard to beat."},
+    b:{ico:"🏋️", title:"Join a gym", desc:"−RM200/mo", once:-200, tag:"want",
+        note:"Great equipment, but the membership fee adds up."},
+    twist:{ chance:0.4,
+      ifA:{ico:"😱", title:"You got robbed!", once:-500, tag:"risk",
+        text:"Out jogging, someone snatches your things — RM500 gone.",
+        note:"Even free choices carry small risks. Stay aware of your surroundings."} } },
+
+  /* 12 */
+  { q:"Get a Netflix subscription, or stream for free?",
+    a:{ico:"🍿", title:"Netflix", desc:"−RM50/mo", once:-50, tag:"want",
+        note:"A small monthly treat for legal, safe streaming."},
+    b:{ico:"🌐", title:"Free online streaming", desc:"Free", once:0, tag:"risk",
+        note:"Free, but unofficial sites can be risky…"},
+    twist:{ chance:0.5,
+      ifB:{ico:"🦠", title:"Virus attack!", once:-200, tag:"risk",
+        text:"A dodgy streaming site infects your laptop — RM200 to fix it.",
+        note:"'Free' can end up costing more than paying a little for the real thing."} } },
+
+  /* 13 */
+  { q:"Your car needs a wash. Do you…",
+    a:{ico:"🧽", title:"Wash it yourself", desc:"−RM10", once:-10, tag:"smart",
+        note:"A bit of effort saves you almost everything."},
+    b:{ico:"🚿", title:"Neighbourhood carwash", desc:"−RM100", once:-100, tag:"want",
+        note:"Convenient, but you pay ten times more for the same clean car."},
+    twist:{ chance:0.35,
+      ifA:{ico:"🤕", title:"Ouch!", once:-100, tag:"risk",
+        text:"You hurt yourself washing the car — RM100 in medical fees.",
+        note:"Doing it yourself saves money, but it isn't risk-free."} } },
+
+  /* 14 */
+  { q:"You need clean drinking water at home. Do you…",
+    a:{ico:"🔥", title:"Boil water on gas", desc:"−RM10/mo", once:-10, tag:"smart",
+        note:"The cheapest way to safe drinking water."},
+    b:{ico:"🚰", title:"Rent a dispenser", desc:"−RM50/mo", once:-50, tag:"want",
+        note:"Handy hot-and-cold water, for five times the cost."},
+    twist:{ chance:0.3,
+      ifA:{ico:"💥", title:"Kaboom!", once:-1000, tag:"risk",
+        text:"You forgot to turn off the gas — RM1,000 to repair the kitchen.",
+        note:"The cheap option can backfire if you're not careful."} } },
+
+  /* 15 */
+  { q:"You typically work out…",
+    a:{ico:"🗓️", title:"Once a week", desc:"Easy does it", once:0, tag:"want",
+        note:"A gentle routine — better than nothing!"},
+    b:{ico:"💪", title:"3 days a week", desc:"Stay active", once:0, tag:"smart",
+        note:"Three sessions a week builds a real healthy habit."},
+    twist:{ chance:0.5,
+      ifB:{ico:"🏅", title:"Healthy bonus!", once:+50, tag:"smart",
+        text:"RM50 cashback for staying active every week!",
+        note:"Healthy habits can literally pay you back."} } },
+
+  /* 16 */
+  { q:"Guitar lessons, or camping under the stars?",
+    a:{ico:"🎸", title:"Guitar lessons", desc:"−RM300", once:-300, tag:"want",
+        note:"Lessons cost money, but you're learning a real skill."},
+    b:{ico:"⛺", title:"Camp under the stars", desc:"Free", once:0, tag:"smart",
+        note:"Free adventure and great memories."},
+    twist:{ chance:0.5,
+      ifA:{ico:"🤩", title:"You got a gig!", once:+500, tag:"smart",
+        text:"Your new guitar skills land you a paid gig — RM500!",
+        note:"Skills you invest in can pay you back."} } },
+
+  /* 17 */
+  { q:"You have a flat tyre. Do you change…",
+    a:{ico:"🛞", title:"All four tyres", desc:"−RM1,000", once:-1000, tag:"want",
+        note:"Brand-new matched tyres — very safe, but RM1,000."},
+    b:{ico:"🔩", title:"Just the flat one", desc:"−RM100", once:-100, tag:"smart",
+        note:"Fix only what's broken for RM100. Often perfectly fine."},
+    twist:{ chance:0.5,
+      ifB:{ico:"🛞", title:"Wheels off-balance", once:-300, tag:"risk",
+        text:"Mismatched tyres throw off your alignment — RM300 in extra repairs.",
+        note:"The cheapest fix sometimes needs a little extra later."} } },
+
+  /* 18 */
+  { q:"A bank error adds RM10,000 to your account. Do you…",
+    a:{ico:"🏧", title:"Withdraw it all", desc:"+RM10,000", once:+10000, tag:"risk",
+        note:"RM10,000 appears! Tempting… but it isn't really yours."},
+    b:{ico:"📞", title:"Contact the bank", desc:"Do the right thing", once:0, tag:"smart",
+        note:"You report the error — honest, and you avoid trouble."},
+    twist:{ chance:0.95,
+      ifA:{ico:"⚖️", title:"It wasn't yours", once:-11000, tag:"risk",
+        text:"The bank wants its RM10,000 back — plus a RM1,000 fine.",
+        note:"Spending money that isn't yours always catches up with you."} } },
+
+  /* 19 */
+  { q:"You're off to the UK for 2 weeks. Buy travel insurance for RM200?",
+    a:{ico:"🧳", title:"Yes, insure", desc:"−RM200", once:-200, tag:"need",
+        note:"A small cost to protect a big, expensive trip."},
+    b:{ico:"🙅", title:"Skip it", desc:"Save RM200", once:0, tag:"risk",
+        note:"You save RM200 — and hope nothing goes wrong."},
+    twist:{ chance:0.6,
+      ifA:{ico:"🧳", title:"Lost luggage!", once:0, tag:"smart",
+        text:"Your bags vanish — but travel insurance covers the RM300 of essentials. You pay nothing.",
+        note:"RM200 well spent: it just saved you RM300 and a lot of stress."},
+      ifB:{ico:"🧳", title:"Lost luggage!", once:-300, tag:"risk",
+        text:"Your bags vanish and you must spend RM300 on essentials, with no cover.",
+        note:"Skipping the RM200 cover cost you RM300. Small protection, big peace of mind."} } },
+
+  /* 20 */
+  { q:"You're offered your dream job — but with a 20% pay cut. Take it?",
+    a:{ico:"🌟", title:"Yes, follow the dream", desc:"−20% pay", incomeMult:0.8, tag:"want",
+        note:"You follow your passion, even with 20% less pay. Happiness has real value too."},
+    b:{ico:"💼", title:"Keep current job", desc:"Full pay", once:0, tag:"smart",
+        note:"You keep your full salary and your security."},
+    twist:{ chance:0.5,
+      ifA:{ico:"😮‍💨", title:"Settling in", once:-200, tag:"risk",
+        text:"The new role is intense at first — RM200 on a wellbeing treatment.",
+        note:"Big changes have hidden costs, but doing what you love can be worth it."} } },
+];
+
+/* ================================================================
+   GAME LOGIC — you usually won't need to touch below here
+   ================================================================ */
+const $ = id => document.getElementById(id);
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt = n => (n<0?"−":"") + "RM" + Math.abs(Math.round(n)).toLocaleString('en-MY');
+const fmtDelta = n => (n>0?"+":n<0?"−":"") + "RM" + Math.abs(Math.round(n)).toLocaleString('en-MY');
+
+let state = null;
+
+function show(screen){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $(screen).classList.add('active');
+  window.scrollTo({top:0,behavior:reduce?'auto':'smooth'});
+}
+
+/* ---- character picker (only used when PICK_MODE = "choose") ---- */
+function buildPicker(){
+  const grid = $('char-grid');
+  grid.innerHTML = '';
+  CHARACTERS.forEach((c,i)=>{
+    const net = c.wage - c.fixed;
+    const el = document.createElement('button');
+    el.className = 'char';
+    el.innerHTML = `
+      <div class="face">${c.face}</div>
+      <div class="char-name">${c.name}</div>
+      <div class="job">${c.job}</div>
+      <div class="stats">
+        <span>Salary: <b>${fmt(c.wage)}</b></span>
+        <span>Living: <b>${fmt(-c.fixed)}</b></span>
+        <span class="net">Left over: ${fmtDelta(net)}/mo</span>
+      </div>`;
+    el.addEventListener('click', ()=>startGame(i));
+    grid.appendChild(el);
+  });
+}
+
+/* ---- random "surprise character" reveal ---- */
+let chosenIndex = null;
+
+function routeStart(){
+  if(PICK_MODE === 'choose'){ buildPicker(); show('screen-pick'); }
+  else startReveal();
+}
+
+function startReveal(){
+  chosenIndex = Math.floor(Math.random()*CHARACTERS.length);
+  const search=$('rv-search'), body=$('rv-body'), shuf=$('rv-shuf'), startBtn=$('rv-start');
+  body.hidden=true;
+  startBtn.disabled=true; startBtn.classList.remove('ready');   // locked during the reveal
+  shuf.style.display=''; search.style.display='';
+  show('screen-reveal');
+
+  const reveal = ()=>{
+    search.style.display='none';
+    shuf.style.display='none';
+    fillReveal(CHARACTERS[chosenIndex]);
+    body.hidden=false;
+    // give players a moment to actually read their character before Start unlocks
+    setTimeout(()=>{ startBtn.disabled=false; startBtn.classList.add('ready'); }, 1000);
+  };
+
+  if(reduce){ reveal(); return; }
+  setTimeout(reveal, 1500);
+}
+
+function fillReveal(c){
+  $('rv-face').textContent=c.face;
+  $('rv-name').textContent=c.name;
+  $('rv-job').textContent=c.job;
+  const net=c.wage-c.fixed;
+  $('rv-stats').innerHTML=
+    `<div class="row"><span>💰 Monthly salary</span><b>${fmt(c.wage)}</b></div>`+
+    `<div class="row"><span>🧾 Basic living costs</span><b>${fmt(-c.fixed)}</b></div>`+
+    `<div class="row net"><span>✅ Left over each month</span><b>${fmtDelta(net)}</b></div>`+
+    `<div class="row"><span>👛 Starting wallet</span><b>${fmt(c.start)}</b></div>`;
+}
+
+/* ---- pick a fresh random set of scenarios for this game ---- */
+function buildDeck(){
+  const idx=[...SCENARIOS.keys()];
+  for(let i=idx.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; [idx[i],idx[j]]=[idx[j],idx[i]]; }
+  return idx.slice(0, Math.min(ROUNDS_PER_GAME, SCENARIOS.length));
+}
+function currentScenario(){ return SCENARIOS[state.deck[state.round]]; }
+
+/* ---- start a game with a chosen character ---- */
+function startGame(charIndex){
+  const c = CHARACTERS[charIndex];
+  state = { c, balance:c.start, round:0, deck:buildDeck(), needs:0, wants:0, curveCount:0,
+            incomeAdj:0, incomeMult:1, lastChoice:null, timeLeft:0, canAdvance:false,
+            history:[], pending:null };
+  renderRound();
+  show('screen-round');
+}
+
+/* ---- effective monthly salary after promotions / pay cuts ---- */
+function monthlyIncome(){ return Math.round(state.c.wage*state.incomeMult) + state.incomeAdj; }
+
+/* ---- render a round (applies the month's payday first) ---- */
+function renderRound(){
+  const c = state.c;
+
+  // payday: salary in, basic living costs out
+  const income = monthlyIncome();
+  state.balance += income - c.fixed;
+
+  $('t-face').textContent = c.face;
+  $('t-name').textContent = c.name;
+  $('t-job').textContent  = c.job;
+  paintBalance($('t-balance'), state.balance);
+
+  const prog = $('progress'); prog.innerHTML='';
+  for(let i=0;i<state.deck.length;i++){
+    const s=document.createElement('span');
+    if(i<state.round) s.className='done';
+    else if(i===state.round) s.className='now';
+    prog.appendChild(s);
+  }
+
+  $('inc-salary').textContent = `💰 Salary +${fmt(income)}`;
+  $('inc-bills').textContent  = `🧾 Living costs −${fmt(c.fixed)}`;
+
+  const sc = currentScenario();
+  $('r-no').textContent = `Round ${state.round+1} of ${state.deck.length}`;
+  $('r-question').textContent = sc.q;
+  fillOption('a', sc.a);
+  fillOption('b', sc.b);
+  $('back-btn').hidden = state.history.length === 0;
+  startTimer(DECISION_SECONDS, 'decide');
+}
+
+function fillOption(side, opt){
+  $(side+'-ico').textContent = opt.ico;
+  $(side+'-title').textContent = opt.title;
+  $(side+'-desc').textContent = opt.desc || '';
+}
+
+function paintBalance(el, val){
+  el.textContent = fmt(val);
+  el.classList.toggle('pos', val>=0);
+  el.classList.toggle('neg', val<0);
+}
+
+/* ---- apply an effect (used by both choices and curveballs) ---- */
+function applyEffect(e){
+  if(e.once) state.balance += e.once;
+  if(e.incomeMonthly) state.incomeAdj += e.incomeMonthly;
+  if(e.incomeMult) state.incomeMult *= e.incomeMult;
+}
+
+/* ---- headline number for the result / curveball cards ---- */
+function effDisplay(e){
+  if(e.once!=null && e.once!==0) return { t:fmtDelta(e.once), good:e.once>0 };
+  if(e.incomeMonthly) return { t:fmtDelta(e.incomeMonthly)+' /mo', good:e.incomeMonthly>0 };
+  if(e.incomeMult){ const pct=Math.round((e.incomeMult-1)*100); return { t:(pct>0?'+':'')+pct+'% pay', good:pct>=0 }; }
+  return { t:'RM0', good:true };
+}
+
+/* ---- handle a choice ---- */
+function choose(side){
+  const sc = currentScenario();
+  const opt = side==='a' ? sc.a : sc.b;
+  state.lastChoice = side;
+  applyEffect(opt);
+  if(opt.tag==='want' || opt.tag==='risk') state.wants++; else state.needs++;
+  const d = effDisplay(opt);
+  state.pending = { round:state.round+1, question:sc.q, ico:opt.ico, title:opt.title,
+                    note:opt.note||'', disp:d.t, good:d.good, twist:null };
+  showResult(opt);
+}
+
+function showResult(opt){
+  const tag = opt.tag || 'smart';
+  $('res-tag').textContent = {need:'A NEED',want:'A WANT',risk:'RISKY!',smart:'SMART MOVE'}[tag] || 'CHOICE';
+  $('res-tag').className = 'tag '+tag;
+  const d = effDisplay(opt);
+  const dEl = $('res-delta');
+  dEl.textContent = d.t;
+  dEl.style.color = d.good ? 'var(--mint-deep)' : 'var(--coral-deep)';
+  $('res-note').textContent = opt.note || '';
+  paintBalance($('res-bal'), state.balance);
+  startTimer(DEBRIEF_SECONDS, 'debrief');
+  $('overlay').classList.add('show');
+}
+
+/* ---- decide whether this scenario's curveball strikes ---- */
+function maybeTwist(){
+  const tw = currentScenario().twist;
+  if(!tw) return null;
+  const chance = (tw.chance!=null) ? tw.chance : TWIST_CHANCE;
+  if(Math.random() >= chance) return null;
+  return tw[state.lastChoice==='a' ? 'ifA' : 'ifB'] || null;
+}
+
+function showCurveball(o){
+  const d = effDisplay(o);
+  const ov = $('curveball');
+  ov.classList.toggle('good', d.good);
+  $('cb-banner').textContent = d.good ? 'Lucky break!' : 'Sudden event!';
+  $('cb-ico').textContent = o.ico;
+  $('cb-title').textContent = o.title;
+  $('cb-text').textContent = o.text;
+  const dEl = $('cb-delta');
+  dEl.textContent = d.t;
+  dEl.style.color = d.good ? 'var(--mint-deep)' : 'var(--coral-deep)';
+  $('cb-note').textContent = o.note;
+  paintBalance($('cb-bal'), state.balance);
+  ov.classList.add('show');
+}
+
+/* ---- advancing, gated by the countdown timer ---- */
+function onResultNext(){
+  if(!state.canAdvance) return;     // locked until the countdown ends (or GM skips)
+  $('overlay').classList.remove('show');
+  const tw = maybeTwist();
+  if(tw){
+    applyEffect(tw); state.curveCount++;
+    const td = effDisplay(tw);
+    if(state.pending) state.pending.twist = { ico:tw.ico, title:tw.title, text:tw.text, disp:td.t, good:td.good };
+    showCurveball(tw);
+  } else advanceRound();
+}
+
+function onCurveballContinue(){
+  $('curveball').classList.remove('show');
+  advanceRound();
+}
+
+function advanceRound(){
+  stopTimer();
+  if(state.pending){ state.history.push(state.pending); state.pending=null; }
+  state.round++;
+  if(state.round >= state.deck.length){
+    renderSummary();
+    show('screen-summary');
+  } else {
+    renderRound();
+  }
+}
+
+/* ---- two-phase countdowns: decide (scenario) then debrief (result) ---- */
+let timerId=null, holdId=null;
+const fmtClock = s => Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+
+function startTimer(seconds, phase){
+  stopTimer();
+  state.phase = phase;
+  state.timeLeft = seconds;
+  const bar=$('timerbar');
+  if(phase==='decide')  bar.classList.toggle('off', !(seconds>0));
+  if(phase==='debrief') state.canAdvance = !(seconds>0);
+  updateTimerUI();
+  if(phase==='debrief') applyAdvanceLock();
+  if(!(seconds>0)){
+    if(phase==='debrief'){ state.canAdvance=true; applyAdvanceLock(); }
+    return;
+  }
+  timerId=setInterval(()=>{
+    state.timeLeft=Math.max(0,state.timeLeft-1);
+    updateTimerUI();
+    if(state.timeLeft<=0){ stopTimer(); if(phase==='debrief') state.canAdvance=true; }
+    if(phase==='debrief') applyAdvanceLock();
+  },1000);
+}
+
+function stopTimer(){ if(timerId){clearInterval(timerId); timerId=null;} }
+
+function updateTimerUI(){
+  if(!state) return;
+  const s=state.timeLeft, decide=state.phase==='decide';
+  const max = decide ? DECISION_SECONDS : DEBRIEF_SECONDS;
+  $('timertext').textContent = decide
+    ? (s<=0 ? '⏰ Time’s up — choose now!' : '🤔 Decide: '+fmtClock(s))
+    : '💬 Debrief: '+fmtClock(s);
+  $('timerfill').style.width = (max ? Math.max(0,s/max*100):0)+'%';
+  $('timerbar').classList.toggle('low', decide && s<=10);
+}
+
+function applyAdvanceLock(){
+  const btn=$('res-next'), gm=$('res-gm');
+  if(state.canAdvance){
+    btn.disabled=false; btn.classList.remove('waiting'); btn.innerHTML='Next →';
+    if(gm) gm.hidden=true;
+  } else {
+    btn.disabled=true; btn.classList.add('waiting');
+    btn.innerHTML='💬 Debrief · '+fmtClock(state.timeLeft);
+    if(gm) gm.hidden = !(ALLOW_GM_SKIP && role==='gm');
+  }
+}
+
+function gmHoldStart(e){
+  if(e && e.preventDefault) e.preventDefault();
+  if(holdId || state.canAdvance) return;
+  $('res-gm').classList.add('holding');
+  holdId=setTimeout(()=>{
+    gmHoldEnd(); stopTimer(); state.canAdvance=true; updateTimerUI(); applyAdvanceLock();
+  }, 1300);
+}
+function gmHoldEnd(){
+  if(holdId){ clearTimeout(holdId); holdId=null; }
+  const g=$('res-gm'); if(g) g.classList.remove('holding');
+}
+
+/* ---- summary ---- */
+function renderSummary(){
+  stopTimer();
+  const c = state.c;
+  $('s-name').textContent = `${c.name}'s money journey`;
+  paintBalance($('s-final'), state.balance);
+  $('s-needs').textContent = state.needs;
+  $('s-wants').textContent = state.wants;
+  $('s-curve').textContent = state.curveCount;
+
+  const ratio = state.wants / state.deck.length;
+  let style, face, reflect;
+  if(ratio <= 0.3){
+    face="🐿️"; style="Careful Saver";
+    reflect="You guarded your wallet well! Saving builds a safety net — just remember it's okay to enjoy a few wants too. Money is also for living.";
+  } else if(ratio <= 0.6){
+    face="⚖️"; style="Balanced Spender";
+    reflect="Nicely balanced! You covered your needs and still treated yourself. That balance between saving and enjoying is exactly what smart money looks like.";
+  } else {
+    face="🎈"; style="Big Treater";
+    reflect="You love a good treat! Wants make life fun — but each one has a cost. Mixing in more saving keeps your balance safe for surprises.";
+  }
+  if(state.balance < 0){
+    reflect = "Your spending went past what you earned and you slipped into debt. It happens! The lesson: needs come first, and wants fit into whatever's left over.";
+  }
+  $('s-face').textContent = face;
+  $('s-style').textContent = style;
+  $('s-reflect').textContent = reflect;
+}
+
+/* ---- role (player vs game master) ---- */
+let role = 'player';
+function submitCode(){
+  const v = $('gm-code').value.trim().toLowerCase();
+  if(v === String(PLAYER_CODE).toLowerCase()){ role='player'; show('screen-start'); }
+  else if(v === String(MASTER_CODE).toLowerCase()){ role='gm'; show('screen-start'); }
+  else { $('code-err').hidden=false; $('gm-code').value=''; $('gm-code').focus(); }
+}
+
+/* ---- read-only review of earlier choices ---- */
+function openReview(){ buildReview(); show('screen-review'); }
+function buildReview(){
+  const list = $('review-list');
+  list.innerHTML = '';
+  if(!state.history.length){ list.innerHTML = '<p class="rev-empty">No earlier rounds yet.</p>'; return; }
+  state.history.forEach(h=>{
+    const card = document.createElement('div');
+    card.className = 'rev-card';
+    let twist = '';
+    if(h.twist){
+      twist = `<div class="rev-twist"><b>${h.twist.ico} ${h.twist.title}</b><span>${h.twist.text}</span>`+
+              `<span class="rev-d ${h.twist.good?'up':'down'}">${h.twist.disp}</span></div>`;
+    }
+    card.innerHTML =
+      `<div class="rev-rno">Round ${h.round}</div>`+
+      `<div class="rev-q">${h.question}</div>`+
+      `<div class="rev-choice"><span class="rev-ico">${h.ico}</span>`+
+      `<div><div class="rev-ct">You chose: ${h.title}</div><div class="rev-note">${h.note}</div></div>`+
+      `<span class="rev-d ${h.good?'up':'down'}">${h.disp}</span></div>`+
+      twist;
+    list.appendChild(card);
+  });
+}
+
+/* ---- wiring ---- */
+$('code-go').addEventListener('click', submitCode);
+$('gm-code').addEventListener('keydown', e=>{ if(e.key==='Enter') submitCode(); });
+$('back-btn').addEventListener('click', openReview);
+$('review-resume').addEventListener('click', ()=> show('screen-round'));
+$('go-start').addEventListener('click', routeStart);
+$('rv-start').addEventListener('click', ()=> startGame(chosenIndex));
+$('opt-a').addEventListener('click', ()=>choose('a'));
+$('opt-b').addEventListener('click', ()=>choose('b'));
+$('res-next').addEventListener('click', onResultNext);
+$('cb-next').addEventListener('click', onCurveballContinue);
+(function(){
+  const gm=$('res-gm');
+  gm.addEventListener('pointerdown', gmHoldStart);
+  gm.addEventListener('pointerup', gmHoldEnd);
+  gm.addEventListener('pointerleave', gmHoldEnd);
+  gm.addEventListener('pointercancel', gmHoldEnd);
+})();
+$('s-replay').addEventListener('click', ()=>startGame(CHARACTERS.indexOf(state.c)));
+$('s-switch').addEventListener('click', ()=>{
+  if(PICK_MODE==='choose'){ buildPicker(); show('screen-pick'); }
+  else startReveal();
+});
+
+/* ---- adapt on-screen copy to the current settings & round count ---- */
+(function initCopy(){
+  const n = Math.min(ROUNDS_PER_GAME, SCENARIOS.length);
+  $('intro-lede').textContent =
+    `Tap play, get handed a character with a salary and monthly bills, then live through ${n} months of money choices. No wrong answers — only consequences!`;
+  $('intro-1').innerHTML = (PICK_MODE==='choose')
+    ? '<b>1</b>Pick your character &amp; salary'
+    : '<b>1</b>Get a surprise character &amp; salary';
+  $('s-eyebrow').textContent = `${n} months later…`;
+  $('s-switch').textContent = (PICK_MODE==='choose') ? 'Switch character' : '🔄 New character';
+})();
+</script>
+</body>
+</html>
